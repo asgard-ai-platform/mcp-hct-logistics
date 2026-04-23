@@ -1,58 +1,63 @@
-# MCP Server Template
+# MCP Server — HCT Logistics
 
 ## Overview
-This is a template for building MCP (Model Context Protocol) servers that expose AI-callable tools over stdio JSON-RPC 2.0. Part of the Asgard open-source ecosystem.
+
+Production-oriented MCP server for **Hsinchu Logistics (HCT)** EDI WebService2. Tools call HCT’s published **SOAP 1.1** endpoints (not brittle form POSTs to `.asmx/Operation` URLs).
 
 ## Setup
-```bash
-# Initialize project (replaces {service} placeholders)
-uv run --no-project python scripts/init.py
 
+```bash
 uv sync
+cp .env.example .env
+# Set HCT_COMPANY and HCT_PASSWORD (see vendor API documentation)
 ```
 
+Vendor-published test credentials are in `.env.test` for local smoke tests; `.env` overrides when both exist.
+
 ## Run
+
 ```bash
-uv run python mcp_server.py
+uv run --env-file .env python mcp_server.py
+# or installed console script:
+uv run --env-file .env mcp-hct-logistics
 ```
 
 ## Test
-```bash
-# Test connection
-uv run --env-file .env python scripts/auth/test_connection.py
 
-# Run all tool tests
-uv run --env-file .env python tests/test_all_tools.py
+```bash
+uv sync --extra dev
+uv run pytest tests/ -q
+uv run python scripts/auth/test_connection.py   # loads .env.test then .env; live SOAP
 ```
 
 ## Architecture
 
 ```
 stdio (JSON-RPC 2.0)
-  → mcp_server.py (entry point, side-effect imports trigger tool registration)
-    → app.py (MCPServer singleton)
-      → tools/*_tools.py (@mcp.tool() decorated functions)
-        → connectors/*_client.py (data source connectors)
-          → auth/*.py (authentication)
-            → config/settings.py (endpoints, URL builder)
+  → mcp_server.py (imports tools to register @mcp.tool handlers)
+    → app.py (FastMCP singleton)
+      → tools/hct_tools.py
+        → connectors/hct_soap_client.py (SOAP 1.1 + JSON extraction)
+          → auth/hct_credentials.py (HCT_COMPANY / HCT_PASSWORD)
+            → config/settings.py (endpoint + SOAPAction defaults)
 ```
 
-### Key Patterns
-- **Singleton**: `app.py` creates the `MCPServer` instance, imported everywhere
-- **Decorator registration**: `@mcp.tool()` with Pydantic `Field()` for typed parameters
-- **Side-effect imports**: `mcp_server.py` imports tool modules to trigger registration
-- **Pluggable connectors**: `connectors/` — REST, RSS, Scraper, MQTT, GraphQL
-- **Pluggable auth**: `auth/` — Bearer, API Key, OAuth 2.0, None
+### Key patterns
 
-### Adding a New Tool
-1. Choose the appropriate tool module in `tools/` (or create a new one)
-2. Import your connector: `from connectors.rest_client import api_get`
-3. Write the tool function with `@mcp.tool()` decorator
-4. Add the module import in `mcp_server.py` (if new module)
-5. Add a test in `tests/test_all_tools.py`
+- **Singleton**: `app.py` defines `mcp = FastMCP("mcp-hct-logistics")`.
+- **SOAP**: `QueryEDELNO_Json` with XML body; inner result is JSON in `QueryEDELNO_JsonResult`.
+- **Credentials**: Environment variables only (`HCT_COMPANY`, `HCT_PASSWORD`).
 
-### Code Conventions
-- English for all code, docstrings, and tool descriptions
-- Use connector helpers — don't call `requests` directly in tools
-- All tools return `dict`
-- Use `Pydantic Field()` for parameter descriptions and defaults
+### Adding a tool
+
+1. Extend `connectors/hct_soap_client.py` (or add a sibling module) with a focused SOAP call.
+2. Expose a typed `@mcp.tool()` in `tools/hct_tools.py` (or a new module under `tools/`).
+3. Import the module from `mcp_server.py` if you split files.
+4. Add unit tests under `tests/` and update docs if behavior is user-visible.
+
+### Conventions
+
+- English for code, docstrings, and tool descriptions.
+- Prefer the SOAP connector — do not call `requests.post` directly from tool functions.
+- Tools return `dict` (parsed structures and metadata).
+- Use Pydantic `Field()` for parameter descriptions.

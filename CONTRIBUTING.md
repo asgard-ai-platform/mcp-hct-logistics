@@ -1,59 +1,35 @@
 # Contributing
 
-Thank you for contributing to this MCP Server!
+Thank you for contributing to **mcp-hct-logistics**.
 
 ## Setup
 
 ```bash
-git clone https://github.com/asgard-ai-platform/mcp-{service}.git
-cd mcp-{service}
-uv venv && source .venv/bin/activate
-uv pip install -e .
+git clone https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+cd mcp-hct-logistics
+uv sync --extra dev
 cp .env.example .env
-# Edit .env with your credentials
+# Set HCT_COMPANY and HCT_PASSWORD for live tests
 ```
 
-## Adding a New Tool
+## Adding or changing tools
 
-1. **Choose module**: Pick an existing file in `tools/` or create a new `tools/{domain}_tools.py`
-2. **Import helpers**: `from connectors.rest_client import api_get, fetch_all_pages`
-3. **Write the tool**:
-   ```python
-   from app import mcp
-   from pydantic import Field
+1. Implement SOAP / parsing logic in `connectors/` (keep tools thin).
+2. Add `@mcp.tool()` handlers in `tools/hct_tools.py` (or a new module under `tools/`).
+3. Register new tool modules in `mcp_server.py` with a side-effect import.
+4. Add `pytest` coverage under `tests/` (prefer mocks; avoid flaky network in CI).
+5. Run `uv run pytest tests/ -q` and `uv run python scripts/auth/test_connection.py` when changing SOAP behavior.
 
-   @mcp.tool()
-   def my_new_tool(
-       param: str = Field(description="What this param does"),
-   ) -> dict:
-       """What this tool does — shown in MCP tools/list."""
-       data = api_get("endpoint_key", path_params={"id": param})
-       return {"result": data}
-   ```
-4. **Register**: If you created a new module, add `import tools.{module}  # noqa: F401` in `mcp_server.py`
-5. **Test**: Add a test case in `tests/test_all_tools.py`
-6. **Verify**: Run `python tests/test_all_tools.py`
+## Conventions
 
-## Code Conventions
+- English for code, docstrings, and MCP tool descriptions.
+- User-facing Traditional Chinese belongs in `README.zh-TW.md` only.
+- Tools return `dict` values.
+- Use Pydantic `Field()` for tool parameters.
 
-- English for code, docstrings, and tool descriptions
-- Use connector helpers from `connectors/` — never call `requests` directly in tool functions
-- All tools return `dict`
-- Use Pydantic `Field()` for parameter descriptions
-- Only add dependencies that your connector type requires
+## Pull requests
 
-## Testing
-
-All tests run against the live API:
-```bash
-python scripts/auth/test_connection.py   # Validate credentials
-python tests/test_all_tools.py           # Run all tool tests
-```
-
-## Pull Requests
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/add-new-tool`
-3. Make your changes
-4. Run tests
-5. Submit a PR with a clear description
+1. Fork the repository and create a feature branch.
+2. Keep changes focused; avoid unrelated template-style refactors.
+3. Ensure tests pass locally.
+4. Describe the behavior change and any new environment variables.

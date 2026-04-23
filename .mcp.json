@@ -1,12 +1,13 @@
 {
   "mcpServers": {
-    "{service}": {
+    "hct-logistics": {
       "command": "uv",
-      "args": ["run", "mcp-service"],
+      "args": ["run", "mcp-hct-logistics"],
       "cwd": "${PWD}",
       "env": {
         "PYTHONPATH": "${PWD}",
-        "SERVICE_API_TOKEN": "${SERVICE_API_TOKEN}"
+        "HCT_COMPANY": "${HCT_COMPANY}",
+        "HCT_PASSWORD": "${HCT_PASSWORD}"
       }
     }
   }
