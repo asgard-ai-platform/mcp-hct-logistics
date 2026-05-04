@@ -1,87 +1,230 @@
-# mcp-hct-logistics
+# MCP 新竹物流
 
-[Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 伺服器，用於 **新竹物流（HCT）** EDI：透過官方 **EDI WebService2** 的 **SOAP 1.1** 呼叫 `QueryEDELNO_Json`，依客戶訂單編號查詢相關託運／BLN 資訊。屬於 [Asgard AI Platform](https://github.com/asgard-ai-platform) 開源生態。
+[![PyPI version](https://img.shields.io/pypi/v/mcp-hct-logistics)](https://pypi.org/project/mcp-hct-logistics/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-hct-logistics)](https://pypi.org/project/mcp-hct-logistics/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/issues)
+[![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/commits/main)
+
+新竹物流（HCT）的 MCP 伺服器，透過 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 將 `QueryEDELNO_Json` SOAP 查詢能力暴露為 AI 可呼叫工具。
 
 [English](README.md)
 
-## 特色
+## 功能特色
 
-- **stdio JSON-RPC** — 標準 MCP 傳輸
-- **SOAP 1.1** — 對 `Service1.asmx` 使用 `SOAPAction`（較不建議直接對 `.asmx/作業名稱` 做 form POST，實務上較易失敗）
-- **主要工具** — `query_bln_by_order_numbers`：一個或多個訂單編號 → 解析後的 HCT JSON
-- **測試** — `pytest` 單元測試（Mock HTTP）＋ `scripts/auth/test_connection.py` 真實連線驗證
+- **一個 MCP 工具** — 依客戶訂單編號查詢 BLN / edelno 結果
+- **stdio JSON-RPC 2.0** — 標準 MCP 傳輸協定
+- **`@mcp.tool()` 裝飾器** — 型別化工具註冊，回傳結構化 dict
+- **SOAP 1.1 整合** — 使用 HCT 正式 WebService2 endpoint，而不是脆弱的表單 POST
+- **支援 vendor test credential workflow** — 可先讀 `.env.test` 做 smoke test，本機 `.env` 可覆寫
+- **即時連線檢查** — 在串 Claude / Cursor 前先驗證真實 SOAP 呼叫
 
-## 需求
+## 可用工具
 
-- Python 3.10+
-- 建議使用 [uv](https://docs.astral.sh/uv/)
-- HCT EDI 的 **公司代碼** 與 **密碼**（請參考廠商 API／EDI 文件）
+| 工具 | 說明 |
+|---|---|
+| `query_bln_by_order_numbers` | 以一個或多個 `order_numbers` 呼叫 HCT `QueryEDELNO_Json`。回傳解析後的 vendor JSON 於 `data` 中，常見欄位如 `success`、`edelno`、`epino`、`ErrMsg` 等，實際以 HCT response 為準。 |
 
-## 快速開始
+## 環境需求
+
+- Python `3.10+`
+- `uv`（建議）或 `pip`
+- HCT SOAP 帳密（`HCT_COMPANY`、`HCT_PASSWORD`）
+
+## 安裝
+
+### 方式 1 — `uvx`（不安裝，按需執行）
 
 ```bash
-uv sync
-cp .env.example .env
-# 編輯 .env，設定 HCT_COMPANY、HCT_PASSWORD
-
-# 真實 SOAP 連線測試（若尚未建立 .env，會先讀取 .env.test 的廠商測試帳號）
-uv run python scripts/auth/test_connection.py
-
-# 啟動 MCP 伺服器
-uv run --env-file .env python mcp_server.py
+uvx mcp-hct-logistics
 ```
 
-## 環境變數
+### 方式 2 — `pip` / `uv pip`
 
-| 變數 | 說明 |
-|------|------|
-| `HCT_COMPANY` | EDI 公司／帳號代碼 |
-| `HCT_PASSWORD` | EDI 密碼 |
-| `HCT_SOAP_URL` | 選用。預設：`https://Hctrt.hct.com.tw/EDI_WebService2/Service1.asmx` |
-| `HCT_SOAP_ACTION_QUERY_EDELNO_JSON` | 選用。預設：`http://tempuri.org/QueryEDELNO_Json` |
-| `HCT_TEST_ORDER_NUMBER` | 選用。僅供 `scripts/auth/test_connection.py` 測試的訂單編號 |
+```bash
+pip install mcp-hct-logistics
+# 或
+uv pip install mcp-hct-logistics
+```
 
-`.env.test` 內含廠商文件公開之**測試**帳密，方便本機冒煙測試；若同時存在 `.env`，載入順序為先 `.env.test` 再 `.env`（後者覆寫前者）。
+安裝後可直接使用 `mcp-hct-logistics` 指令。
 
-## MCP 工具
+### 方式 3 — 由原始碼安裝
 
-### `query_bln_by_order_numbers`
+```bash
+git clone https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+cd mcp-hct-logistics
+uv sync
+cp .env.example .env
+uv run --env-file .env mcp-hct-logistics
+```
 
-- **參數**：`order_numbers`（字串陣列）
-- **回傳**：`dict`，含 `success`、`data`（HCT 回傳之 JSON）、`order_numbers`、`request_json`
+## 使用方式
 
-實際欄位依 HCT 定義（例如 `success`、`edelno`、`epino`、`ErrMsg`）。
+伺服器透過 stdio 走 MCP 協定，依你的 client 加入設定：
+
+### Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
+或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
+
+```json
+{
+  "mcpServers": {
+    "hct-logistics": {
+      "command": "uvx",
+      "args": ["mcp-hct-logistics"],
+      "env": {
+        "HCT_COMPANY": "your_company_code",
+        "HCT_PASSWORD": "your_password",
+        "HCT_SOAP_URL": "https://.../WebService2.asmx"
+      }
+    }
+  }
+}
+```
+
+### Claude Code
+
+加入專案 `.mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "hct-logistics": {
+      "command": "uv",
+      "args": ["run", "mcp-hct-logistics"],
+      "cwd": "${PWD}",
+      "env": {
+        "PYTHONPATH": "${PWD}",
+        "HCT_COMPANY": "your_company_code",
+        "HCT_PASSWORD": "your_password"
+      }
+    }
+  }
+}
+```
+
+### Cursor
+
+`~/.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "hct-logistics": {
+      "command": "uvx",
+      "args": ["mcp-hct-logistics"],
+      "env": {
+        "HCT_COMPANY": "your_company_code",
+        "HCT_PASSWORD": "your_password"
+      }
+    }
+  }
+}
+```
+
+### 環境變數
+
+| 變數 | 效果 |
+|---|---|
+| `HCT_COMPANY` | SOAP 驗證使用的公司代碼。 |
+| `HCT_PASSWORD` | SOAP 驗證使用的密碼。 |
+| `HCT_SOAP_URL` | 可覆寫 HCT SOAP endpoint。 |
+| `HCT_SOAP_ACTION_QUERY_EDELNO_JSON` | 可覆寫 SOAPAction header。 |
+| `HCT_TEST_ORDER_NUMBER` | `scripts/auth/test_connection.py` 使用的測試訂單編號。 |
+
+MCP server 是由 client 啟動的，不是從你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` export 的變數 **不會** 自動進到 server。請把變數放進 client config 的 `env` 區塊，改完後重啟 client。
+
+## 工具使用範例
+
+> **You：** 幫我查這筆 HCT 訂單目前有沒有 BLN。
+
+**AI call：** `hct-logistics - query_bln_by_order_numbers (MCP)(order_numbers: ["DEMO-ORDER-001"])`
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "order_number": "DEMO-ORDER-001",
+      "edelno": "1234567890",
+      "epino": "HCT001"
+    }
+  ]
+}
+```
+
+**Result：** SOAP 呼叫成功，並回傳該訂單編號的解析後 HCT 資料。
+
+> **You：** 幫我一次查兩筆客戶訂單。
+
+**AI call：** `hct-logistics - query_bln_by_order_numbers (MCP)(order_numbers: ["ORDER-A", "ORDER-B"])`
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "order_number": "ORDER-A",
+      "edelno": "1234567890"
+    },
+    {
+      "order_number": "ORDER-B",
+      "ErrMsg": "Not found"
+    }
+  ]
+}
+```
+
+**Result：** HCT 可對不同訂單編號回不同結果，因此要逐筆檢查 `data`，不要假設整批一定同樣成功或失敗。
 
 ## 專案結構
 
-```
+```text
 mcp-hct-logistics/
-├── app.py
-├── mcp_server.py
-├── config/
-│   ├── settings.py
-│   └── env_loader.py
-├── auth/
-│   └── hct_credentials.py
-├── connectors/
-│   └── hct_soap_client.py
-├── tools/
-│   └── hct_tools.py
+├── app.py                        # FastMCP 單例
+├── mcp_server.py                 # 入口（stdio 傳輸）
+├── config/settings.py            # SOAP endpoint 與 SOAPAction 預設值
+├── auth/hct_credentials.py       # HCT_COMPANY / HCT_PASSWORD 載入
+├── connectors/hct_soap_client.py # SOAP 1.1 request / response handling
+├── tools/hct_tools.py            # query_bln_by_order_numbers
 ├── scripts/auth/test_connection.py
 └── tests/
+    ├── test_all_tools.py
+    └── test_*                    # 以 SOAP 測試為主
 ```
 
 ## 開發
 
 ```bash
+# Setup
+uv sync
+cp .env.example .env
+
+# Live SOAP check
+uv run --env-file .env python scripts/auth/test_connection.py
+
+# Unit tests
 uv sync --extra dev
 uv run pytest tests/ -q
+
+# Run server locally
+uv run --env-file .env mcp-hct-logistics
 ```
 
-## Claude／Cursor
-
-請參考 `.mcp.json` 的 `mcpServers` 範例（使用 `uv run mcp-hct-logistics`）。
+`scripts/auth/test_connection.py` 會做端到端 SOAP probe；`tests/test_all_tools.py` 則驗證 tool 註冊與基本呼叫行為。
 
 ## 授權
 
-MIT — 見 [LICENSE](LICENSE)。
+MIT License — 詳見 [LICENSE](LICENSE)。
+
+## HCT 整合注意事項與聲明
+
+本專案對接的是 **HCT 需認證的 EDI SOAP service**，不是公開匿名 endpoint。
+
+> **請注意：** `QueryEDELNO_Json` 的 response schema 來自 HCT，可能帶有 tenant-specific 或 workflow-specific 欄位。README 中的範例主要用來說明回傳形狀，不保證每個帳號看到完全相同的 keys / values。
+
+若 live SOAP check 失敗，請先檢查帳密、endpoint URL，以及公司代碼是否有權限呼叫該操作，再判斷是不是 MCP 層問題。
