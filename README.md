@@ -12,6 +12,10 @@ An MCP server for **Hsinchu Logistics (HCT)**, exposing `QueryEDELNO_Json` SOAP 
 
 [繁體中文](README.zh-TW.md)
 
+## Status
+
+- **Vendor test credentials pending** — this MCP is still waiting for vendor-issued test credentials and has not yet been fully tested end-to-end.
+
 ## Features
 
 - **One MCP tool** — query BLN / edelno results by customer order numbers
