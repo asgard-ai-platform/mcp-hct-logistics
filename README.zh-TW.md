@@ -25,37 +25,35 @@
 - **支援 vendor test credential workflow** — 可先讀 `.env.test` 做 smoke test，本機 `.env` 可覆寫
 - **即時連線檢查** — 在串 Claude / Cursor 前先驗證真實 SOAP 呼叫
 
-## 可用工具
+## 快速開始
 
-| 工具 | 說明 |
-|---|---|
-| `query_bln_by_order_numbers` | 以一個或多個 `order_numbers` 呼叫 HCT `QueryEDELNO_Json`。回傳解析後的 vendor JSON 於 `data` 中，常見欄位如 `success`、`edelno`、`epino`、`ErrMsg` 等，實際以 HCT response 為準。 |
+### 安裝
 
-## 環境需求
+本套件尚未發布到 PyPI，以下指令皆直接由 GitHub 安裝。
+
+**環境需求**
 
 - Python `3.10+`
-- `uv`（建議）或 `pip`
-- HCT SOAP 帳密（`HCT_COMPANY`、`HCT_PASSWORD`）
+- `uv`（建議）或 `pip` 擇一
+- 用於 SOAP 驗證存取的新竹物流憑證（`HCT_COMPANY`、`HCT_PASSWORD`）
 
-## 安裝
-
-### 方式 1 — `uvx`（不安裝，按需執行）
+#### 方式 1 — `uvx`（不安裝，按需執行）
 
 ```bash
-uvx mcp-hct-logistics
+uvx --from git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git mcp-hct-logistics
 ```
 
-### 方式 2 — `pip` / `uv pip`
+#### 方式 2 — `pip` / `uv pip`
 
 ```bash
-pip install mcp-hct-logistics
-# 或
-uv pip install mcp-hct-logistics
+pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+# or
+uv pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
 ```
 
-安裝後可直接使用 `mcp-hct-logistics` 指令。
+安裝後即可使用 `mcp-hct-logistics` 指令。
 
-### 方式 3 — 由原始碼安裝
+#### 方式 3 — 由原始碼安裝
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-hct-logistics.git
@@ -65,34 +63,11 @@ cp .env.example .env
 uv run --env-file .env mcp-hct-logistics
 ```
 
-## 使用方式
+伺服器透過 stdio 走 MCP 協定，請依你使用的 client 加入設定：
 
-伺服器透過 stdio 走 MCP 協定，依你的 client 加入設定：
+### 搭配 Claude Code 使用
 
-### Claude Desktop
-
-`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
-或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
-
-```json
-{
-  "mcpServers": {
-    "hct-logistics": {
-      "command": "uvx",
-      "args": ["mcp-hct-logistics"],
-      "env": {
-        "HCT_COMPANY": "your_company_code",
-        "HCT_PASSWORD": "your_password",
-        "HCT_SOAP_URL": "https://.../WebService2.asmx"
-      }
-    }
-  }
-}
-```
-
-### Claude Code
-
-加入專案 `.mcp.json`：
+加入專案的 `.mcp.json`：
 
 ```json
 {
@@ -111,7 +86,28 @@ uv run --env-file .env mcp-hct-logistics
 }
 ```
 
-### Cursor
+### 搭配 Claude Desktop 使用
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）
+或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
+
+```json
+{
+  "mcpServers": {
+    "hct-logistics": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "env": {
+        "HCT_COMPANY": "your_company_code",
+        "HCT_PASSWORD": "your_password",
+        "HCT_SOAP_URL": "https://.../WebService2.asmx"
+      }
+    }
+  }
+}
+```
+
+### 搭配 Cursor 使用
 
 `~/.cursor/mcp.json`：
 
@@ -120,7 +116,7 @@ uv run --env-file .env mcp-hct-logistics
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["mcp-hct-logistics"],
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password"
@@ -134,13 +130,19 @@ uv run --env-file .env mcp-hct-logistics
 
 | 變數 | 效果 |
 |---|---|
-| `HCT_COMPANY` | SOAP 驗證使用的公司代碼。 |
+| `HCT_COMPANY` | SOAP 驗證使用的新竹物流公司代碼。 |
 | `HCT_PASSWORD` | SOAP 驗證使用的密碼。 |
-| `HCT_SOAP_URL` | 可覆寫 HCT SOAP endpoint。 |
-| `HCT_SOAP_ACTION_QUERY_EDELNO_JSON` | 可覆寫 SOAPAction header。 |
+| `HCT_SOAP_URL` | 選填，覆寫新竹物流 SOAP 端點。 |
+| `HCT_SOAP_ACTION_QUERY_EDELNO_JSON` | 選填，覆寫 SOAPAction 標頭。 |
 | `HCT_TEST_ORDER_NUMBER` | `scripts/auth/test_connection.py` 使用的測試訂單編號。 |
 
-MCP server 是由 client 啟動的，不是從你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` export 的變數 **不會** 自動進到 server。請把變數放進 client config 的 `env` 區塊，改完後重啟 client。
+MCP 伺服器是由 MCP client 啟動，而不是由你的 shell 啟動；在 `~/.zshrc` 或 `~/.bashrc` 中 export 的變數**不會**傳給伺服器。請把變數放進 client 設定的 `env` 區塊，修改後重新啟動 client。
+
+## 工具（1）
+
+| 工具 | 說明 |
+|---|---|
+| `query_bln_by_order_numbers` | 以一筆或多筆 `order_numbers` 呼叫新竹物流 `QueryEDELNO_Json`。解析後的廠商 JSON 會放在 `data`，依新竹物流的回應，通常包含 `success`、`edelno`、`epino` 或 `ErrMsg` 等欄位。 |
 
 ## 工具使用範例
 
