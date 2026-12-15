@@ -29,8 +29,6 @@ An MCP server for **Hsinchu Logistics (HCT)**, exposing `QueryEDELNO_Json` SOAP 
 
 ### Install
 
-This package is not yet published on PyPI, so the commands below install directly from GitHub.
-
 **Requirements**
 
 - Python `3.10+`
@@ -40,15 +38,15 @@ This package is not yet published on PyPI, so the commands below install directl
 #### Option 1 — `uvx` (no install, runs on demand)
 
 ```bash
-uvx --from git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git mcp-hct-logistics
+uvx mcp-hct-logistics
 ```
 
 #### Option 2 — `pip` / `uv pip`
 
 ```bash
-pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+pip install mcp-hct-logistics
 # or
-uv pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+uv pip install mcp-hct-logistics
 ```
 
 After install, the `mcp-hct-logistics` console script is available.
@@ -96,7 +94,7 @@ or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "args": ["mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password",
@@ -116,7 +114,7 @@ or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "args": ["mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password"
