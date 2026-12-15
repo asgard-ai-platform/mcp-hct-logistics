@@ -29,8 +29,6 @@
 
 ### 安裝
 
-本套件尚未發布到 PyPI，以下指令皆直接由 GitHub 安裝。
-
 **環境需求**
 
 - Python `3.10+`
@@ -40,15 +38,15 @@
 #### 方式 1 — `uvx`（不安裝，按需執行）
 
 ```bash
-uvx --from git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git mcp-hct-logistics
+uvx mcp-hct-logistics
 ```
 
 #### 方式 2 — `pip` / `uv pip`
 
 ```bash
-pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+pip install mcp-hct-logistics
 # or
-uv pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
+uv pip install mcp-hct-logistics
 ```
 
 安裝後即可使用 `mcp-hct-logistics` 指令。
@@ -96,7 +94,7 @@ uv run --env-file .env mcp-hct-logistics
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "args": ["mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password",
@@ -116,7 +114,7 @@ uv run --env-file .env mcp-hct-logistics
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "args": ["mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password"
