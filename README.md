@@ -3,20 +3,16 @@
 [![PyPI version](https://img.shields.io/pypi/v/mcp-hct-logistics)](https://pypi.org/project/mcp-hct-logistics/)
 [![Python](https://img.shields.io/pypi/pyversions/mcp-hct-logistics)](https://pypi.org/project/mcp-hct-logistics/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
 [![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-hct-logistics)](https://github.com/asgard-ai-platform/mcp-hct-logistics/commits/main)
-
-An MCP server for **Hsinchu Logistics (HCT)**, exposing `QueryEDELNO_Json` SOAP lookups over [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
 
 [繁體中文](README.zh-TW.md)
 
-## Status
+An MCP server for **Hsinchu Logistics (HCT)**, exposing `QueryEDELNO_Json` SOAP lookups over [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
-- **Vendor test credentials pending** — this MCP is still waiting for vendor-issued test credentials and has not yet been fully tested end-to-end.
-
-## Features
+## What This Does
 
 - **One MCP tool** — query BLN / edelno results by customer order numbers
 - **stdio JSON-RPC 2.0** — standard MCP transport protocol
@@ -25,37 +21,39 @@ An MCP server for **Hsinchu Logistics (HCT)**, exposing `QueryEDELNO_Json` SOAP 
 - **Vendor test credential workflow** — can load `.env.test` for smoke tests, then `.env` overrides locally
 - **Live connectivity check** — verify the real SOAP call before wiring the server into Claude / Cursor
 
-## Available Tools
+## Status
 
-| Tool | Description |
-|---|---|
-| `query_bln_by_order_numbers` | Query HCT `QueryEDELNO_Json` with one or more `order_numbers`. Returns parsed vendor JSON in `data` and usually includes fields such as `success`, `edelno`, `epino`, or `ErrMsg` depending on HCT's response. |
+- **Vendor test credentials pending** — this MCP is still waiting for vendor-issued test credentials and has not yet been fully tested end-to-end.
 
-## Requirements
+## Quick Start
+
+### Install
+
+This package is not yet published on PyPI, so the commands below install directly from GitHub.
+
+**Requirements**
 
 - Python `3.10+`
 - One of: `uv` (recommended) or `pip`
 - HCT credentials (`HCT_COMPANY`, `HCT_PASSWORD`) for authenticated SOAP access
 
-## Installation
-
-### Option 1 — `uvx` (no install, runs on demand)
+#### Option 1 — `uvx` (no install, runs on demand)
 
 ```bash
-uvx mcp-hct-logistics
+uvx --from git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git mcp-hct-logistics
 ```
 
-### Option 2 — `pip` / `uv pip`
+#### Option 2 — `pip` / `uv pip`
 
 ```bash
-pip install mcp-hct-logistics
+pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
 # or
-uv pip install mcp-hct-logistics
+uv pip install git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git
 ```
 
 After install, the `mcp-hct-logistics` console script is available.
 
-### Option 3 — From source
+#### Option 3 — From source
 
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-hct-logistics.git
@@ -65,32 +63,9 @@ cp .env.example .env
 uv run --env-file .env mcp-hct-logistics
 ```
 
-## Usage
-
 The server speaks MCP over stdio. Add it to your client of choice:
 
-### Claude Desktop
-
-`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
-or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
-
-```json
-{
-  "mcpServers": {
-    "hct-logistics": {
-      "command": "uvx",
-      "args": ["mcp-hct-logistics"],
-      "env": {
-        "HCT_COMPANY": "your_company_code",
-        "HCT_PASSWORD": "your_password",
-        "HCT_SOAP_URL": "https://.../WebService2.asmx"
-      }
-    }
-  }
-}
-```
-
-### Claude Code
+### Use with Claude Code
 
 Add to your project's `.mcp.json`:
 
@@ -111,7 +86,28 @@ Add to your project's `.mcp.json`:
 }
 ```
 
-### Cursor
+### Use with Claude Desktop
+
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
+```json
+{
+  "mcpServers": {
+    "hct-logistics": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
+      "env": {
+        "HCT_COMPANY": "your_company_code",
+        "HCT_PASSWORD": "your_password",
+        "HCT_SOAP_URL": "https://.../WebService2.asmx"
+      }
+    }
+  }
+}
+```
+
+### Use with Cursor
 
 `~/.cursor/mcp.json`:
 
@@ -120,7 +116,7 @@ Add to your project's `.mcp.json`:
   "mcpServers": {
     "hct-logistics": {
       "command": "uvx",
-      "args": ["mcp-hct-logistics"],
+      "args": ["--from", "git+https://github.com/asgard-ai-platform/mcp-hct-logistics.git", "mcp-hct-logistics"],
       "env": {
         "HCT_COMPANY": "your_company_code",
         "HCT_PASSWORD": "your_password"
@@ -141,6 +137,12 @@ Add to your project's `.mcp.json`:
 | `HCT_TEST_ORDER_NUMBER` | Test order number used by `scripts/auth/test_connection.py`. |
 
 MCP servers are launched by the MCP client, not by your shell — exporting a variable in `~/.zshrc` or `~/.bashrc` **will not** reach the server. Put variables in the client config's `env` block and restart the client after editing.
+
+## Tools (1)
+
+| Tool | Description |
+|---|---|
+| `query_bln_by_order_numbers` | Query HCT `QueryEDELNO_Json` with one or more `order_numbers`. Returns parsed vendor JSON in `data` and usually includes fields such as `success`, `edelno`, `epino`, or `ErrMsg` depending on HCT's response. |
 
 ## Example Tool Usage
 
